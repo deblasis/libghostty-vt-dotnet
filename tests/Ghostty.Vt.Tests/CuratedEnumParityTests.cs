@@ -16,8 +16,8 @@ namespace Ghostty.Vt.Tests;
 /// deliberately friendlier than the generated ones (<c>AutoWrap</c> against
 /// <c>GHOSTTY_MODE_WRAPAROUND</c>), so a rename upstream with the value held
 /// constant is invisible here by design. What is guaranteed is that the
-/// curated enum carries exactly the generated values, so an added, removed or
-/// retyped constant fails.
+/// curated enum carries exactly the generated values and the same underlying
+/// type, so an added, removed or retyped member fails.
 /// </remarks>
 public class CuratedEnumParityTests
 {
@@ -34,6 +34,7 @@ public class CuratedEnumParityTests
             .ToArray();
 
         Assert.NotEmpty(generated);
+        Assert.Equal(typeof(uint), Enum.GetUnderlyingType(typeof(GhosttyTerminalData)));
         Assert.Equal(generated, curated);
     }
 
@@ -48,6 +49,7 @@ public class CuratedEnumParityTests
             .ToArray();
 
         Assert.NotEmpty(generated);
+        Assert.Equal(typeof(uint), Enum.GetUnderlyingType(typeof(GhosttyTerminalOption)));
         Assert.Equal(generated, curated);
     }
 
@@ -63,11 +65,15 @@ public class CuratedEnumParityTests
     /// A curated enum is treated as an option mirror when its value set equals
     /// the generated enum's or its name mentions <c>EncoderOption</c>; a public
     /// member is treated as an option surface when it takes, returns or exposes
-    /// the generated enum or one of those mirrors. Adding either has to come
+    /// the generated enum or one of those mirrors, including through arrays,
+    /// by-ref parameters, generics and delegates. Adding either has to come
     /// with a parity check like the two above.
     /// <para>
-    /// An <c>int</c>-typed setter is out of reach: reflection cannot tell it
-    /// apart from an ordinary numeric parameter, so it is not claimed here.
+    /// Two shapes are out of reach and are not claimed: an <c>int</c>-typed
+    /// setter, which reflection cannot tell apart from an ordinary numeric
+    /// parameter, and a partial copy of the enum spelled without the word
+    /// <c>EncoderOption</c> (for example <c>EncoderOpts</c>), which no value
+    /// comparison can single out from an ordinary small enum.
     /// </para>
     /// </remarks>
     [Fact]
@@ -117,8 +123,7 @@ public class CuratedEnumParityTests
 
     private static bool MentionsOption(MemberInfo member, Type[] mirrors)
     {
-        bool IsOption(Type type) =>
-            type == typeof(GhosttyKeyEncoderOption) || mirrors.Contains(type);
+        bool IsOption(Type type) => ExposesOption(type, mirrors);
 
         return member switch
         {
@@ -132,6 +137,50 @@ public class CuratedEnumParityTests
             EventInfo @event => @event.EventHandlerType is { } handler && IsOption(handler),
             _ => false,
         };
+    }
+
+    /// <summary>
+    /// Whether a type carries the generated option enum or one of its mirrors,
+    /// looking through the shapes a member can wrap it in: arrays, by-ref
+    /// parameters, <see cref="Nullable{T}"/>, generic arguments (delegates,
+    /// <c>Action&lt;T&gt;</c>, collections) and a delegate's own signature.
+    /// </summary>
+    private static bool ExposesOption(Type type, Type[] mirrors)
+    {
+        if (type.IsByRef || type.IsPointer)
+        {
+            return type.GetElementType() is { } element && ExposesOption(element, mirrors);
+        }
+
+        if (type.IsArray)
+        {
+            return type.GetElementType() is { } element && ExposesOption(element, mirrors);
+        }
+
+        if (Nullable.GetUnderlyingType(type) is { } underlying)
+        {
+            return ExposesOption(underlying, mirrors);
+        }
+
+        if (type == typeof(GhosttyKeyEncoderOption) || mirrors.Contains(type))
+        {
+            return true;
+        }
+
+        if (type.IsGenericType && type.GetGenericArguments().Any(argument => ExposesOption(argument, mirrors)))
+        {
+            return true;
+        }
+
+        // A hand-written delegate type names its parameters in Invoke, not in
+        // its generic arguments.
+        if (typeof(Delegate).IsAssignableFrom(type) && type.GetMethod("Invoke") is { } invoke)
+        {
+            return ExposesOption(invoke.ReturnType, mirrors)
+                || invoke.GetParameters().Any(parameter => ExposesOption(parameter.ParameterType, mirrors));
+        }
+
+        return false;
     }
 
     /// <summary>
