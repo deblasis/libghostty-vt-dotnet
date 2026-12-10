@@ -2990,6 +2990,8 @@ namespace Ghostty.Vt.Raw;
         public static readonly ushort GHOSTTY_MODE_IN_BAND_SIZE_REPORTS = (ghostty_mode_new(2048, (0) != 0));
         [NativeTypeName("#define GHOSTTY_MODE_KITTY_PASTE_EVENTS (ghostty_mode_new(5522, false))")]
         public static readonly ushort GHOSTTY_MODE_KITTY_PASTE_EVENTS = (ghostty_mode_new(5522, (0) != 0));
+        [NativeTypeName("#define GHOSTTY_MODE_WIN32_INPUT (ghostty_mode_new(9001, false))")]
+        public static readonly ushort GHOSTTY_MODE_WIN32_INPUT = (ghostty_mode_new(9001, (0) != 0));
         [NativeTypeName("#define GHOSTTY_FORMATTER_EXTRA_PALETTE (1u << 0)")]
         public const uint GHOSTTY_FORMATTER_EXTRA_PALETTE = (1U << 0);
         [NativeTypeName("#define GHOSTTY_FORMATTER_EXTRA_MODES (1u << 1)")]

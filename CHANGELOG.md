@@ -40,10 +40,20 @@ the package version does not mirror the upstream version.
   `GhosttyString`; and `ghostty_osc_command_data`, mouse-event getters, and
   key/mouse-event setters return `GhosttyResult`.
 
+### Added
+
+- `TerminalMode.Win32Input` (DEC private mode 9001), added upstream at
+  `57f843b3`. The Windows console host (conhost or OpenConsole) sets it to ask
+  for every key as a full Windows key event. Upstream records the mode so that
+  setting it and DECRQM work; it does not yet ship a Win32 input encoder.
+  `TerminalMode` now has 44 members, one per `GHOSTTY_MODE_*` macro at the pin.
+- Raw: `GhosttyVtNative.GHOSTTY_MODE_WIN32_INPUT`.
+
 ### Changed
 
 - Upstream pin moved from `cec8b92f` to `e95bed63` and then to `5813c946`
-  (Ghostty `1.4.1-dev`, libghostty-vt `1.1.0-dev`). The curated
+  (Ghostty `1.4.1-dev`, libghostty-vt `1.1.0-dev`), to `c459db3f`, and is now
+  `e1435a3e` (Ghostty `1.4.1-dev`, libghostty-vt `1.0.3`). The curated
   `FormatterOptions` mapping keeps the previous all-off defaults despite the
   new upstream formatter defaults.
 - Curated `KittyGraphicsAccessor.SetLayer` now translates its stable layer

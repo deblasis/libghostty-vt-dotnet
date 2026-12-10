@@ -157,4 +157,7 @@ public enum TerminalMode
 
     /// <summary>Kitty clipboard protocol paste events (DEC private mode 5522).</summary>
     PasteEvents = 5522,
+
+    /// <summary>Win32 input mode (DEC private mode 9001). Set by the Windows console host to ask for every key as a full Windows key event.</summary>
+    Win32Input = 9001,
 }
