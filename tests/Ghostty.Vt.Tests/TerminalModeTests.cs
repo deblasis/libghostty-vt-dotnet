@@ -69,19 +69,26 @@ public class TerminalModeTests
         Assert.False(term.ModeGet(TerminalMode.Win32Input));
     }
 
-    // The curated enum and the generated raw layer are two transcriptions of
-    // the same modes.h, so they have to agree member for member. Comparing the
-    // generated GHOSTTY_MODE_* fields against the enum values is the guard: a
-    // count alone catches neither drift that matters. A mode upstream adds
-    // lands in the raw layer without changing the curated count, and a changed
-    // ANSI flag changes a packed value without changing the count either.
+    // The curated enum and the generated raw layer carry the same set of packed
+    // mode values. Comparing those sets is the guard: a count alone catches
+    // neither drift that matters. A mode upstream adds lands in the raw layer
+    // without changing the curated count, and a changed ANSI flag changes a
+    // packed value without changing the count either. Names are not compared:
+    // the curated names are deliberately friendlier than the macro names.
     [Fact]
     public void Members_MatchTheGeneratedModeConstants()
     {
-        var generated = typeof(GhosttyVtNative)
+        var fields = typeof(GhosttyVtNative)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.Name.StartsWith("GHOSTTY_MODE_", StringComparison.Ordinal))
-            .Where(field => field.FieldType == typeof(ushort))
+            .ToArray();
+
+        Assert.NotEmpty(fields);
+        // Fail closed on shape: a mode the generator emits as anything but a
+        // ushort would otherwise drop out of the comparison silently.
+        Assert.All(fields, field => Assert.Equal(typeof(ushort), field.FieldType));
+
+        var generated = fields
             .Select(field => (ushort)field.GetValue(null)!)
             .OrderBy(value => value)
             .ToArray();
@@ -91,7 +98,6 @@ public class TerminalModeTests
             .OrderBy(value => value)
             .ToArray();
 
-        Assert.NotEmpty(generated);
         Assert.Equal(generated, curated);
     }
 }
