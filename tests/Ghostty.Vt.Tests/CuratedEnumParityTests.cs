@@ -54,30 +54,16 @@ public class CuratedEnumParityTests
     }
 
     /// <summary>
-    /// Encoder options are raw only. <see cref="KeyEncoder"/> exposes
-    /// <see cref="KeyEncoder.ConfigureFromTerminal"/> and nothing that takes an
-    /// option, so a caller that needs one reaches
-    /// <c>Ghostty.Vt.Raw.GhosttyKeyEncoderOption</c>, which is generated and
-    /// therefore cannot drift from the header.
+    /// Curated encoder options are an explicit allowlist of knobs, each of
+    /// which sets one generated option; they are not a mirrored enum. A member
+    /// that takes or returns the generated enum still has to come with a parity
+    /// check like the two above. An untyped knob (<c>bool</c>, <c>int</c>)
+    /// cannot be recognised by a signature, so the allowlist below is the check:
+    /// a new knob fails until it is listed, and removing
+    /// <see cref="KeyEncoder.Win32Input"/> stops this test compiling.
     /// </summary>
-    /// <remarks>
-    /// There is nothing to compare today, so this asserts the premise instead.
-    /// A curated enum is treated as an option mirror when its value set equals
-    /// the generated enum's or its name mentions <c>EncoderOption</c>; a public
-    /// member is treated as an option surface when it takes, returns or exposes
-    /// the generated enum or one of those mirrors, including through arrays,
-    /// by-ref parameters, generics and delegates. Adding either has to come
-    /// with a parity check like the two above.
-    /// <para>
-    /// Two shapes are out of reach and are not claimed: an <c>int</c>-typed
-    /// setter, which reflection cannot tell apart from an ordinary numeric
-    /// parameter, and a partial copy of the enum spelled without the word
-    /// <c>EncoderOption</c> (for example <c>EncoderOpts</c>), which no value
-    /// comparison can single out from an ordinary small enum.
-    /// </para>
-    /// </remarks>
     [Fact]
-    public void EncoderOptions_HaveNoCuratedSurface()
+    public void EncoderOptions_AreAnExplicitAllowlist()
     {
         var curated = CuratedTypes();
         var generatedValues = Values<GhosttyKeyEncoderOption>();
@@ -100,7 +86,33 @@ public class CuratedEnumParityTests
                 .Select(member => $"{type.FullName}.{member.Name}"))
             .ToArray();
         Assert.Empty(exposed);
+
+        var allowed = new[] { nameof(KeyEncoder.Win32Input) }
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+        var knobs = typeof(KeyEncoder)
+            .GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(CarriesUntypedKnob)
+            .Select(member => member.Name)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(allowed, knobs);
     }
+
+    /// <summary>
+    /// Whether a public member is an untyped option knob: a <c>bool</c> or
+    /// <c>int</c> property, or a member that takes one.
+    /// </summary>
+    private static bool CarriesUntypedKnob(MemberInfo member) =>
+        member switch
+        {
+            PropertyInfo property =>
+                property.PropertyType == typeof(bool) || property.PropertyType == typeof(int),
+            MethodInfo method => !method.IsSpecialName && method.GetParameters().Any(parameter =>
+                parameter.ParameterType == typeof(bool) || parameter.ParameterType == typeof(int)),
+            _ => false,
+        };
 
     private static Type[] CuratedTypes() =>
         typeof(Terminal).Assembly.GetExportedTypes()

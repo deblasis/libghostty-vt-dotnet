@@ -45,15 +45,29 @@ the package version does not mirror the upstream version.
 - `TerminalMode.Win32Input` (DEC private mode 9001), added upstream at
   `57f843b3`. The Windows console host (conhost or OpenConsole) sets it to ask
   for every key as a full Windows key event. Upstream records the mode so that
-  setting it and DECRQM work; it does not yet ship a Win32 input encoder.
+  setting it and DECRQM work, and now also ships a Win32 input encoder, which
+  `KeyEncoder.Win32Input` exposes.
   `TerminalMode` now has 44 members, one per `GHOSTTY_MODE_*` macro at the pin.
+- `KeyEvent.Win32` and `Types.KeyEventWin32` carry the layout-aware key data a
+  Windows keyboard reported: virtual key, scan code, extended flag, and the
+  character as one UTF-16 code unit. `KeyEncoder.Win32Input` encodes every key
+  event as a win32-input-mode record
+  (`CSI Vk ; Sc ; Uc ; Kd ; Cs ; Rc _`). Without the reported values the
+  encoder falls back to its own tables and heuristics.
+- `TerminalData.MouseShiftCapture` (XTSHIFTESCAPE) and
+  `TerminalData.ModifyOtherKeysState2` (xterm modifyOtherKeys state 2), both
+  read as bools. The second is what a Windows front end reads to decide
+  whether to enable `KeyEncoder.Win32Input`.
+- Raw: `GhosttyKeyEventWin32`, `ghostty_key_event_set_win32`,
+  `ghostty_key_event_get_win32`, and `GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT`.
 - Raw: `GhosttyVtNative.GHOSTTY_MODE_WIN32_INPUT`.
 
 ### Changed
 
 - Upstream pin moved from `cec8b92f` to `e95bed63` and then to `5813c946`
-  (Ghostty `1.4.1-dev`, libghostty-vt `1.1.0-dev`), to `c459db3f`, and is now
-  `e1435a3e` (Ghostty `1.4.1-dev`, libghostty-vt `1.0.3`). The curated
+  (Ghostty `1.4.1-dev`, libghostty-vt `1.1.0-dev`), to `c459db3f`, to
+  `e1435a3e` (Ghostty `1.4.1-dev`, libghostty-vt `1.0.3`), and is now
+  `eab9d18b` (Ghostty `1.4.1-dev`). The curated
   `FormatterOptions` mapping keeps the previous all-off defaults despite the
   new upstream formatter defaults.
 - Curated `KittyGraphicsAccessor.SetLayer` now translates its stable layer

@@ -62,6 +62,7 @@ Ghostty.Vt.Types.Cell
 Ghostty.Vt.Types.ColorRgb
 Ghostty.Vt.Types.DeviceAttributes
 Ghostty.Vt.Types.GhosttyString
+Ghostty.Vt.Types.KeyEventWin32
 Ghostty.Vt.Types.KittyGraphicsImageInfo
 Ghostty.Vt.Types.KittyGraphicsPlacementInfo
 Ghostty.Vt.Types.KittyGraphicsPlacementRenderInfo

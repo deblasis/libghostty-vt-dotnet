@@ -1546,6 +1546,8 @@ namespace Ghostty.Vt.Native
         GHOSTTY_TERMINAL_DATA_CLIPBOARD_WRITE_MAX_BYTES = 40,
         GHOSTTY_TERMINAL_DATA_MOUSE_SHAPE = 41,
         GHOSTTY_TERMINAL_DATA_MEMORY_USAGE = 42,
+        GHOSTTY_TERMINAL_DATA_MOUSE_SHIFT_CAPTURE = 43,
+        GHOSTTY_TERMINAL_DATA_MODIFY_OTHER_KEYS_STATE_2 = 44,
         GHOSTTY_TERMINAL_DATA_MAX_VALUE = 2147483647,
     }
 
@@ -1952,6 +1954,24 @@ namespace Ghostty.Vt.Native
         GHOSTTY_KEY_ACTION_MAX_VALUE = 2147483647,
     }
 
+    public partial struct GhosttyKeyEventWin32
+    {
+        [NativeTypeName("uint16_t")]
+        public ushort virtual_key;
+
+        [NativeTypeName("uint16_t")]
+        public ushort scan_code;
+
+        [NativeTypeName("_Bool")]
+        public byte extended;
+
+        [NativeTypeName("_Bool")]
+        public byte has_unicode_char;
+
+        [NativeTypeName("uint16_t")]
+        public ushort unicode_char;
+    }
+
     [NativeTypeName("unsigned int")]
     public enum GhosttyKey : uint
     {
@@ -2160,6 +2180,7 @@ namespace Ghostty.Vt.Native
         GHOSTTY_KEY_ENCODER_OPT_KITTY_FLAGS = 6,
         GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT = 7,
         GHOSTTY_KEY_ENCODER_OPT_BACKARROW_KEY_MODE = 8,
+        GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT = 9,
         GHOSTTY_KEY_ENCODER_OPT_MAX_VALUE = 2147483647,
     }
 
@@ -2989,6 +3010,12 @@ namespace Ghostty.Vt.Native
         [DllImport("libghostty-vt", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         [return: NativeTypeName("uint32_t")]
         public static extern uint ghostty_key_event_get_unshifted_codepoint([NativeTypeName("GhosttyKeyEvent")] GhosttyKeyEventImpl* @event);
+
+        [DllImport("libghostty-vt", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        public static extern GhosttyResult ghostty_key_event_set_win32([NativeTypeName("GhosttyKeyEvent")] GhosttyKeyEventImpl* @event, GhosttyKeyEventWin32 win32);
+
+        [DllImport("libghostty-vt", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        public static extern GhosttyKeyEventWin32 ghostty_key_event_get_win32([NativeTypeName("GhosttyKeyEvent")] GhosttyKeyEventImpl* @event);
 
         [DllImport("libghostty-vt", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern GhosttyResult ghostty_key_encoder_new([NativeTypeName("const GhosttyAllocator *")] GhosttyAllocator* allocator, [NativeTypeName("GhosttyKeyEncoder *")] nint* encoder);

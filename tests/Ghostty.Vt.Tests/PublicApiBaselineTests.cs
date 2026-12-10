@@ -7,7 +7,7 @@ namespace Ghostty.Vt.Tests;
 
 public class PublicApiBaselineTests
 {
-    private const string Expected = "6D2B7A6E2932DA16C589581B6FB894C38F4C6845006BB757DD3F16663C9A0261";
+    private const string Expected = "95BE2F62BA0DD157499CEECBDB1D88AD5BE8A13D0759B5C372FC8726655DC9D1";
 
     [Fact]
     public void PublicApiMembersMatchTheBaseline()

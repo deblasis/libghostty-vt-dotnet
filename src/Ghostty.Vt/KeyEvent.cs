@@ -1,5 +1,7 @@
 using System.Text;
 using Ghostty.Vt.Native;
+using Ghostty.Vt.Raw;
+using Ghostty.Vt.Types;
 
 namespace Ghostty.Vt;
 
@@ -48,6 +50,44 @@ public sealed class KeyEvent : IDisposable
         {
             GhosttyException.ThrowIfFailure(NativeMethods.ghostty_key_event_set_mods(_handle, value));
             _modifiers = value;
+        }
+    }
+
+    /// <summary>
+    /// The key data a Windows keyboard reported. Only the encoder's
+    /// <see cref="KeyEncoder.Win32Input"/> mode reads these values.
+    /// </summary>
+    /// <remarks>
+    /// Setting a default value clears what was set. A value whose
+    /// <see cref="KeyEventWin32.VirtualKey"/> or
+    /// <see cref="KeyEventWin32.ScanCode"/> is above <c>0xFF</c> cannot have
+    /// come from Windows: the setter throws and the event is left unchanged.
+    /// </remarks>
+    public KeyEventWin32 Win32
+    {
+        get
+        {
+            var win32 = NativeMethods.ghostty_key_event_get_win32(_handle);
+            return new KeyEventWin32
+            {
+                VirtualKey = win32.virtual_key,
+                ScanCode = win32.scan_code,
+                Extended = win32.extended != 0,
+                HasUnicodeChar = win32.has_unicode_char != 0,
+                UnicodeChar = win32.unicode_char,
+            };
+        }
+        set
+        {
+            var win32 = new GhosttyKeyEventWin32
+            {
+                virtual_key = value.VirtualKey,
+                scan_code = value.ScanCode,
+                extended = value.Extended ? (byte)1 : (byte)0,
+                has_unicode_char = value.HasUnicodeChar ? (byte)1 : (byte)0,
+                unicode_char = value.UnicodeChar,
+            };
+            GhosttyException.ThrowIfFailure(NativeMethods.ghostty_key_event_set_win32(_handle, win32));
         }
     }
 

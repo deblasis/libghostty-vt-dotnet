@@ -50,4 +50,19 @@ public enum TerminalData
     ClipboardWriteMaxBytes = 40,
     MouseShape = 41,
     MemoryUsage = 42,
+    /// <summary>
+    /// Whether the program wants mouse events while shift is held, as set by
+    /// XTSHIFTESCAPE. When false, shift bypasses mouse tracking so the terminal
+    /// can use it to select text. Reports no value until the program sets it.
+    /// </summary>
+    MouseShiftCapture = 43,
+    /// <summary>
+    /// Whether the program turned on xterm's modifyOtherKeys state 2, which
+    /// expects keys the legacy encoding cannot tell apart, such as Ctrl+Enter,
+    /// as <c>CSI 27 ; mods ; code ~</c>. Read it when a choice depends on it,
+    /// such as whether to enable <see cref="KeyEncoder.Win32Input"/>;
+    /// <see cref="KeyEncoder.ConfigureFromTerminal"/> already copies it into
+    /// the encoder.
+    /// </summary>
+    ModifyOtherKeysState2 = 44,
 }

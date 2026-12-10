@@ -1,5 +1,6 @@
 using Ghostty.Vt.Internals;
 using Ghostty.Vt.Native;
+using Ghostty.Vt.Raw;
 
 namespace Ghostty.Vt;
 
@@ -21,6 +22,36 @@ public sealed class KeyEncoder : IDisposable
         var result = NativeMethods.ghostty_key_encoder_set_from_terminal(
             _handle.DangerousGetHandle(), terminal.NativeHandle);
         GhosttyException.ThrowIfFailure(result);
+    }
+
+    /// <summary>
+    /// Encode every key event as a win32 input mode record
+    /// (<c>CSI Vk ; Sc ; Uc ; Kd ; Cs ; Rc _</c>), the form a Windows console
+    /// host reads.
+    /// </summary>
+    /// <remarks>
+    /// Only a setter: the native option has no getter, and
+    /// <see cref="ConfigureFromTerminal"/> resets it to <see langword="false"/>,
+    /// so set this afterwards. Terminal state cannot decide it: a Windows
+    /// console keeps DEC mode 9001 set for its lifetime, and some programs set
+    /// it by mistake. A Windows front end reads the console's
+    /// ENABLE_VIRTUAL_TERMINAL_INPUT flag instead. Nonzero Kitty keyboard flags
+    /// take precedence, as in Windows Terminal. The values in
+    /// <see cref="KeyEvent.Win32"/> make the record match the keyboard layout
+    /// exactly.
+    /// </remarks>
+    public unsafe bool Win32Input
+    {
+        set
+        {
+            ObjectDisposedException.ThrowIf(_handle.IsInvalid, this);
+            byte enabled = value ? (byte)1 : (byte)0;
+            var result = NativeMethods.ghostty_key_encoder_set(
+                _handle.DangerousGetHandle(),
+                (int)GhosttyKeyEncoderOption.GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT,
+                &enabled);
+            GhosttyException.ThrowIfFailure(result);
+        }
     }
 
     /// <summary>
