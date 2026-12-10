@@ -52,8 +52,8 @@ the package version does not mirror the upstream version.
 ### Changed
 
 - Upstream pin moved from `cec8b92f` to `e95bed63` and then to `5813c946`
-  (Ghostty `1.4.1-dev`, libghostty-vt `1.1.0-dev`), and is now `e1435a3e`
-  (Ghostty `1.4.1-dev`, libghostty-vt `1.0.3`). The curated
+  (Ghostty `1.4.1-dev`, libghostty-vt `1.1.0-dev`), to `c459db3f`, and is now
+  `e1435a3e` (Ghostty `1.4.1-dev`, libghostty-vt `1.0.3`). The curated
   `FormatterOptions` mapping keeps the previous all-off defaults despite the
   new upstream formatter defaults.
 - Curated `KittyGraphicsAccessor.SetLayer` now translates its stable layer

@@ -1,3 +1,5 @@
+using System.Reflection;
+using Ghostty.Vt.Raw;
 using Xunit;
 
 namespace Ghostty.Vt.Tests;
@@ -67,14 +69,29 @@ public class TerminalModeTests
         Assert.False(term.ModeGet(TerminalMode.Win32Input));
     }
 
-    // Transcribed from the GHOSTTY_MODE_* macros in include/ghostty/vt/modes.h
-    // at the pin. The count is the guard: upstream adding a mode to that
-    // header regenerates GHOSTTY_MODE_* without touching this curated enum,
-    // and a member that is missing here can only be reached by a cast.
+    // The curated enum and the generated raw layer are two transcriptions of
+    // the same modes.h, so they have to agree member for member. Comparing the
+    // generated GHOSTTY_MODE_* fields against the enum values is the guard: a
+    // count alone catches neither drift that matters. A mode upstream adds
+    // lands in the raw layer without changing the curated count, and a changed
+    // ANSI flag changes a packed value without changing the count either.
     [Fact]
-    public void Members_MatchTheUpstreamModeMacros()
+    public void Members_MatchTheGeneratedModeConstants()
     {
-        Assert.Equal(44, Enum.GetValues<TerminalMode>().Length);
-        Assert.Equal(9001, (int)TerminalMode.Win32Input);
+        var generated = typeof(GhosttyVtNative)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.Name.StartsWith("GHOSTTY_MODE_", StringComparison.Ordinal))
+            .Where(field => field.FieldType == typeof(ushort))
+            .Select(field => (ushort)field.GetValue(null)!)
+            .OrderBy(value => value)
+            .ToArray();
+
+        var curated = Enum.GetValues<TerminalMode>()
+            .Select(mode => (ushort)mode)
+            .OrderBy(value => value)
+            .ToArray();
+
+        Assert.NotEmpty(generated);
+        Assert.Equal(generated, curated);
     }
 }
