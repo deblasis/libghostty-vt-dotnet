@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Ghostty.Vt.Raw;
 using Xunit;
@@ -22,13 +23,29 @@ public class RawBindingsTests
     {
         var methods = typeof(GhosttyVtNative)
             .GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+            .ToList();
+
+        // The LibraryImport source generator stamps each imported entry point
+        // with DllImport and UnmanagedCallConv as well. This checks the pair the
+        // generator is expected to produce, for this library and this calling
+        // convention. How many entry points exist is enforced against the
+        // pinned reference by build/check-native-coverage.py, not by a count
+        // here that every pin move would have to edit.
+        var imports = methods
             .Where(method => method.GetCustomAttribute<LibraryImportAttribute>() is not null)
             .ToList();
 
-        Assert.Equal(209, methods.Count);
-        Assert.All(methods, method =>
+        Assert.NotEmpty(imports);
+        Assert.All(imports, method =>
         {
-            Assert.NotNull(method.GetCustomAttribute<UnmanagedCallConvAttribute>());
+            var dllImport = method.GetCustomAttribute<DllImportAttribute>();
+            Assert.NotNull(dllImport);
+            Assert.Equal("ghostty-vt", dllImport.Value);
+            Assert.True(dllImport.ExactSpelling);
+
+            var convention = method.GetCustomAttribute<UnmanagedCallConvAttribute>();
+            Assert.NotNull(convention);
+            Assert.Contains(typeof(CallConvCdecl), convention.CallConvs!);
         });
     }
 

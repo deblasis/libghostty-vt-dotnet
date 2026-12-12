@@ -277,6 +277,16 @@ internal static unsafe class NativeMethods
         return (int)GhosttyVtNative.ghostty_key_event_set_utf8((GhosttyKeyEventImpl*)key_event, value);
     }
 
+    internal static int ghostty_key_event_set_win32(nint key_event, GhosttyKeyEventWin32 win32)
+    {
+        return (int)GhosttyVtNative.ghostty_key_event_set_win32((GhosttyKeyEventImpl*)key_event, win32);
+    }
+
+    internal static GhosttyKeyEventWin32 ghostty_key_event_get_win32(nint key_event)
+    {
+        return GhosttyVtNative.ghostty_key_event_get_win32((GhosttyKeyEventImpl*)key_event);
+    }
+
     internal static int ghostty_osc_new(nint allocator, nint* parser)
     {
         return (int)GhosttyVtNative.ghostty_osc_new((GhosttyAllocator*)allocator, parser);

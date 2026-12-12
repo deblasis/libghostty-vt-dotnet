@@ -1272,6 +1272,8 @@ namespace Ghostty.Vt.Raw;
         GHOSTTY_TERMINAL_DATA_CLIPBOARD_WRITE_MAX_BYTES = 40,
         GHOSTTY_TERMINAL_DATA_MOUSE_SHAPE = 41,
         GHOSTTY_TERMINAL_DATA_MEMORY_USAGE = 42,
+        GHOSTTY_TERMINAL_DATA_MOUSE_SHIFT_CAPTURE = 43,
+        GHOSTTY_TERMINAL_DATA_MODIFY_OTHER_KEYS_STATE_2 = 44,
         GHOSTTY_TERMINAL_DATA_MAX_VALUE = 2147483647,
     }
     [NativeTypeName("unsigned int")]
@@ -1614,6 +1616,19 @@ namespace Ghostty.Vt.Raw;
         GHOSTTY_KEY_ACTION_REPEAT = 2,
         GHOSTTY_KEY_ACTION_MAX_VALUE = 2147483647,
     }
+    public partial struct GhosttyKeyEventWin32
+    {
+        [NativeTypeName("uint16_t")]
+        public ushort virtual_key;
+        [NativeTypeName("uint16_t")]
+        public ushort scan_code;
+        [NativeTypeName("_Bool")]
+        public byte extended;
+        [NativeTypeName("_Bool")]
+        public byte has_unicode_char;
+        [NativeTypeName("uint16_t")]
+        public ushort unicode_char;
+    }
     [NativeTypeName("unsigned int")]
     public enum GhosttyKey : uint
     {
@@ -1819,6 +1834,7 @@ namespace Ghostty.Vt.Raw;
         GHOSTTY_KEY_ENCODER_OPT_KITTY_FLAGS = 6,
         GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT = 7,
         GHOSTTY_KEY_ENCODER_OPT_BACKARROW_KEY_MODE = 8,
+        GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT = 9,
         GHOSTTY_KEY_ENCODER_OPT_MAX_VALUE = 2147483647,
     }
     public partial struct GhosttyMouseEventImpl
@@ -2595,6 +2611,12 @@ namespace Ghostty.Vt.Raw;
         [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
         [return: NativeTypeName("uint32_t")]
         public static partial uint ghostty_key_event_get_unshifted_codepoint([NativeTypeName("GhosttyKeyEvent")] GhosttyKeyEventImpl* @event);
+        [LibraryImport("ghostty-vt")]
+        [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+        public static partial GhosttyResult ghostty_key_event_set_win32([NativeTypeName("GhosttyKeyEvent")] GhosttyKeyEventImpl* @event, GhosttyKeyEventWin32 win32);
+        [LibraryImport("ghostty-vt")]
+        [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+        public static partial GhosttyKeyEventWin32 ghostty_key_event_get_win32([NativeTypeName("GhosttyKeyEvent")] GhosttyKeyEventImpl* @event);
         [LibraryImport("ghostty-vt")]
         [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
         public static partial GhosttyResult ghostty_key_encoder_new([NativeTypeName("const GhosttyAllocator *")] GhosttyAllocator* allocator, [NativeTypeName("GhosttyKeyEncoder *")] nint* encoder);
