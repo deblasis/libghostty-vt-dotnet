@@ -56,8 +56,9 @@ the package version does not mirror the upstream version.
   encoder falls back to its own tables and heuristics.
 - `TerminalData.MouseShiftCapture` (XTSHIFTESCAPE) and
   `TerminalData.ModifyOtherKeysState2` (xterm modifyOtherKeys state 2), both
-  read as bools. The second is what a Windows front end reads to decide
-  whether to enable `KeyEncoder.Win32Input`.
+  read as bools. The second is one signal a Windows front end can combine with
+  the console's `ENABLE_VIRTUAL_TERMINAL_INPUT` flag when it decides whether to
+  set `KeyEncoder.Win32Input`.
 - Raw: `GhosttyKeyEventWin32`, `ghostty_key_event_set_win32`,
   `ghostty_key_event_get_win32`, and `GHOSTTY_KEY_ENCODER_OPT_WIN32_INPUT`.
 - Raw: `GhosttyVtNative.GHOSTTY_MODE_WIN32_INPUT`.

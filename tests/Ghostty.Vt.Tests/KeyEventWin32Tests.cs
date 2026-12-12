@@ -147,6 +147,71 @@ public class KeyEventWin32Tests
     }
 
     [Fact]
+    public void Win32_AfterDispose_Throws()
+    {
+        var keyEvent = new KeyEvent { Win32 = new KeyEventWin32 { VirtualKey = 0x41, ScanCode = 0x1E } };
+        keyEvent.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => _ = keyEvent.Win32);
+        Assert.Throws<ObjectDisposedException>(() => keyEvent.Win32 = default);
+    }
+
+    [Fact]
+    public void Dispose_IsIdempotent()
+    {
+        var keyEvent = new KeyEvent();
+        keyEvent.Dispose();
+        keyEvent.Dispose();
+    }
+
+    [Fact]
+    public void Text_SurvivesGarbageCollection()
+    {
+        // Native keeps the text pointer until the event is freed, so the
+        // curated setter must not hand it a managed array that dies when the
+        // setter returns. Build the event in another frame so no stack slot in
+        // this test can keep the setter's array alive.
+        using var encoder = new KeyEncoder();
+        encoder.Win32Input = true;
+        using var keyEvent = CreateEmojiEvent();
+
+        var first = Encoding.ASCII.GetString(encoder.Encode(keyEvent));
+
+        // Allocate live objects after the text array, then collect: compaction
+        // moves them over the array's slot, so a dangling pointer reads them.
+        var keepers = new byte[256][];
+        for (var i = 0; i < keepers.Length; i++)
+        {
+            keepers[i] = new byte[4];
+            Array.Fill(keepers[i], (byte)'k');
+        }
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        GC.KeepAlive(keepers);
+
+        var second = Encoding.ASCII.GetString(encoder.Encode(keyEvent));
+
+        Assert.Equal(first, second);
+        Assert.Equal("\x1b[65;30;55357;1;0;1_\x1b[65;30;56832;1;0;1_", second);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static KeyEvent CreateEmojiEvent()
+    {
+        var keyEvent = new KeyEvent { Key = (int)Ghostty.Vt.Enums.GhosttyKey.A };
+        keyEvent.Text = "\U0001F600";
+        keyEvent.Win32 = new KeyEventWin32
+        {
+            VirtualKey = 0x41,
+            ScanCode = 0x1E,
+            HasUnicodeChar = true,
+            UnicodeChar = 0xD83D,
+        };
+        return keyEvent;
+    }
+
+    [Fact]
     public void Win32Input_UsesTheLayoutAwareVirtualKey()
     {
         // German layout: Y is where a US keyboard has Z. A terminal that takes

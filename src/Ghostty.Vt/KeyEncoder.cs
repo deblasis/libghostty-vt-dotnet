@@ -35,8 +35,9 @@ public sealed class KeyEncoder : IDisposable
     /// so set this afterwards. Terminal state cannot decide it: a Windows
     /// console keeps DEC mode 9001 set for its lifetime, and some programs set
     /// it by mistake. A Windows front end reads the console's
-    /// ENABLE_VIRTUAL_TERMINAL_INPUT flag instead. Nonzero Kitty keyboard flags
-    /// take precedence, as in Windows Terminal. The values in
+    /// ENABLE_VIRTUAL_TERMINAL_INPUT flag, and may combine it with
+    /// <see cref="TerminalData.ModifyOtherKeysState2"/>. Nonzero Kitty keyboard
+    /// flags take precedence, as in Windows Terminal. The values in
     /// <see cref="KeyEvent.Win32"/> make the record match the keyboard layout
     /// exactly.
     /// </remarks>

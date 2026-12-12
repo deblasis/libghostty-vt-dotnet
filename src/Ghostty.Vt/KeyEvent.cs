@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using Ghostty.Vt.Native;
 using Ghostty.Vt.Raw;
@@ -7,7 +8,8 @@ namespace Ghostty.Vt;
 
 public sealed class KeyEvent : IDisposable
 {
-    private readonly nint _handle;
+    private nint _handle;
+    private unsafe byte* _textPtr;
 
     public unsafe KeyEvent()
     {
@@ -67,6 +69,7 @@ public sealed class KeyEvent : IDisposable
     {
         get
         {
+            ObjectDisposedException.ThrowIf(_handle == nint.Zero, this);
             var win32 = NativeMethods.ghostty_key_event_get_win32(_handle);
             return new KeyEventWin32
             {
@@ -79,6 +82,7 @@ public sealed class KeyEvent : IDisposable
         }
         set
         {
+            ObjectDisposedException.ThrowIf(_handle == nint.Zero, this);
             var win32 = new GhosttyKeyEventWin32
             {
                 virtual_key = value.VirtualKey,
@@ -91,25 +95,40 @@ public sealed class KeyEvent : IDisposable
         }
     }
 
+    /// <summary>
+    /// The UTF-8 text the key produced, before any modifier transformations.
+    /// </summary>
+    /// <remarks>
+    /// The native event keeps the pointer instead of copying the bytes, so the
+    /// setter holds an unmanaged copy until the next set or
+    /// <see cref="Dispose"/>.
+    /// </remarks>
     public unsafe string? Text
     {
         get => _text;
         set
         {
-            if (value != null)
+            var bytes = value is null ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(value);
+            byte* copy = null;
+            if (bytes.Length > 0)
             {
-                var bytes = Encoding.UTF8.GetBytes(value);
-                fixed (byte* ptr = bytes)
-                {
-                    var result = NativeMethods.ghostty_key_event_set_utf8(_handle, ptr, (nuint)bytes.Length);
-                    GhosttyException.ThrowIfFailure(result);
-                }
+                copy = (byte*)NativeMemory.Alloc((nuint)bytes.Length);
+                bytes.AsSpan().CopyTo(new Span<byte>(copy, bytes.Length));
             }
-            else
+
+            try
             {
-                var result = NativeMethods.ghostty_key_event_set_utf8(_handle, null, 0);
+                var result = NativeMethods.ghostty_key_event_set_utf8(_handle, copy, (nuint)bytes.Length);
                 GhosttyException.ThrowIfFailure(result);
             }
+            catch
+            {
+                NativeMemory.Free(copy);
+                throw;
+            }
+
+            NativeMemory.Free(_textPtr);
+            _textPtr = copy;
             _text = value;
         }
     }
@@ -120,9 +139,14 @@ public sealed class KeyEvent : IDisposable
 
     internal nint NativeHandle => _handle;
 
-    public void Dispose()
+    public unsafe void Dispose()
     {
-        if (_handle != nint.Zero)
-            NativeMethods.ghostty_key_event_free(_handle);
+        var handle = Interlocked.Exchange(ref _handle, nint.Zero);
+        if (handle != nint.Zero)
+            NativeMethods.ghostty_key_event_free(handle);
+
+        NativeMemory.Free(_textPtr);
+        _textPtr = null;
+        _text = null;
     }
 }

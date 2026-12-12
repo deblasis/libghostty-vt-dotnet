@@ -67,6 +67,35 @@ public class TerminalStateQueryTests
     }
 
     [Fact]
+    public unsafe void MouseShiftCapture_NoValue_StopsGetMulti()
+    {
+        using var term = new Terminal(80, 24);
+        term.VTWrite("\x1b[>4;2m"u8); // modifyOtherKeys state 2
+
+        var modifyOtherKeys = false;
+        void* single = &modifyOtherKeys;
+        term.GetMulti(new[] { TerminalData.ModifyOtherKeysState2 }, &single);
+        Assert.True(modifyOtherKeys);
+
+        // MouseShiftCapture has no value until the program sets it. Native
+        // stops at that key, so the state after it in the batch is not written.
+        var mouseShiftCapture = false;
+        var modifyOtherKeysAfterBatch = false;
+        var keys = stackalloc TerminalData[]
+        {
+            TerminalData.MouseShiftCapture,
+            TerminalData.ModifyOtherKeysState2,
+        };
+        var values = stackalloc void*[2];
+        values[0] = &mouseShiftCapture;
+        values[1] = &modifyOtherKeysAfterBatch;
+        term.GetMulti(new ReadOnlySpan<TerminalData>(keys, 2), values);
+
+        Assert.False(mouseShiftCapture);
+        Assert.False(modifyOtherKeysAfterBatch);
+    }
+
+    [Fact]
     public void KittyKeyboardFlags_DefaultIsNone()
     {
         using var term = new Terminal(80, 24);
